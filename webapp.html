@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Where's Waldo Game</title>
+    <style>
+        :root { font-family: Arial, sans-serif; }
+        * { box-sizing: border-box; }
+        body { min-height: 100vh; margin: 0; padding: 24px; color: #4c0519; background: #fff1f2; }
+        .game-shell { max-width: 1100px; margin: 0 auto; }
+        header { margin-bottom: 20px; padding: 24px; color: white; text-align: center; background: #9f1239; border-radius: 12px; box-shadow: 0 4px 12px rgb(76 5 25 / 20%); }
+        header h1 { margin: 0 0 8px; }
+        header p { margin: 0; }
+        .game-info { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; font-weight: bold; }
+        .scene { position: relative; overflow: hidden; background: white; border: 6px solid white; border-radius: 10px; box-shadow: 0 4px 14px rgb(15 23 42 / 20%); }
+        .scene img { display: block; width: 100%; max-width: 1600px; height: auto; margin: 0 auto; image-rendering: auto; }
+        .waldo-target { position: absolute; left: var(--target-x); top: var(--target-y); width: var(--target-width); height: var(--target-height); padding: 0; cursor: crosshair; background: transparent; border: 4px solid transparent; border-radius: 50%; box-shadow: none; transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+        .waldo-target:hover, .waldo-target:focus-visible { background: rgb(250 204 21 / 12%); border-color: #facc15; box-shadow: 0 0 0 2px #172554, 0 0 12px rgb(250 204 21 / 80%); }
+        .waldo-target:focus-visible { outline: 3px solid #facc15; }
+        .modal-backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(15 23 42 / 70%); }
+        .modal-backdrop[hidden] { display: none; }
+        .modal { width: min(100%, 420px); padding: 28px; text-align: center; background: white; border-radius: 12px; box-shadow: 0 8px 30px rgb(76 5 25 / 35%); }
+        .modal h2 { margin-top: 0; color: #9f1239; }
+        .button-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+        button, .back-link { display: inline-block; padding: 10px 16px; color: white; font: inherit; font-weight: bold; text-decoration: none; cursor: pointer; background: #9f1239; border: 0; border-radius: 6px; }
+        button:hover, .back-link:hover { background: #881337; }
+        .secondary-button { color: #4c0519; background: #fecdd3; }
+        .secondary-button:hover { background: #fda4af; }
+        @media (max-width: 640px) { body { padding: 12px; } .game-info { flex-direction: column; gap: 4px; } }
+    </style>
+</head>
+<body>
+    <main class="game-shell">
+        <header>
+            <h1>Where's Waldo?</h1>
+            <p>Find Waldo in each picture to complete all four levels.</p>
+        </header>
+        <div class="game-info" aria-live="polite">
+            <span id="level-label">Level 1 of 5</span>
+            <a class="back-link" href="fromstratch.html">Back to 2026 Movies</a>
+        </div>
+        <div class="scene" id="scene">
+            <img id="puzzle-image" src="" alt="Where's Waldo puzzle scene">
+            <button class="waldo-target" id="waldo-target" type="button" aria-label="Waldo"></button>
+        </div>
+    </main>
+
+    <div class="modal-backdrop" id="result-modal" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+        <div class="modal">
+            <h2 id="result-title"></h2>
+            <p id="result-message"></p>
+            <div class="button-row">
+                <button id="next-button" type="button"></button>
+                <button class="secondary-button" id="restart-button" type="button">Start New Game</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const levels = [
+            { image: "https://vuss.io/wp-content/uploads/2025/01/Wheres-Waldo-Space-Station-Super-High-Resolution.jpg", alt: "High-resolution Where's Waldo space station puzzle scene", target: { x: "34%", y: "52%", width: "12%", height: "20%" } },
+            { image: "https://i.imgflip.com/338fzc.jpg", alt: "Where's Waldo puzzle scene with a busy crowd", target: { x: "0px", y: "calc(38% - 34px)", width: "12%", height: "20%" } },
+            { image: "https://i.imgflip.com/4mw715.jpg", alt: "Working Where's Waldo crowd puzzle scene", target: { x: "70%", y: "calc(100% - 20% - 45px)", width: "12%", height: "20%" } },
+            { image: "https://pbs.twimg.com/media/CvXT3kIUAAAcWyF.jpg", alt: "Where's Waldo beach crowd puzzle", target: { x: "calc(76% - 420px)", y: "calc(35% + 135px)", width: "12%", height: "20%" } },
+        ];
+
+        const image = document.querySelector("#puzzle-image");
+        const target = document.querySelector("#waldo-target");
+        const levelLabel = document.querySelector("#level-label");
+        const modal = document.querySelector("#result-modal");
+        const resultTitle = document.querySelector("#result-title");
+        const resultMessage = document.querySelector("#result-message");
+        const nextButton = document.querySelector("#next-button");
+        const restartButton = document.querySelector("#restart-button");
+        let currentLevel = 0;
+
+        function loadLevel(levelIndex) {
+            const level = levels[levelIndex];
+            currentLevel = levelIndex;
+            image.src = level.image;
+            image.alt = level.alt;
+            levelLabel.textContent = `Level ${levelIndex + 1} of ${levels.length}`;
+            target.style.setProperty("--target-x", level.target.x);
+            target.style.setProperty("--target-y", level.target.y);
+            target.style.setProperty("--target-width", level.target.width);
+            target.style.setProperty("--target-height", level.target.height);
+        }
+
+        function showResult() {
+            const finalLevel = currentLevel === levels.length - 1;
+            resultTitle.textContent = finalLevel ? "You finished. Good job!" : "Congratulations!";
+            resultMessage.textContent = finalLevel ? "You found Waldo in all five images." : "You found Waldo. Ready for another image?";
+            nextButton.textContent = finalLevel ? "Return to Movies" : "Play Next Image";
+            modal.hidden = false;
+            nextButton.focus();
+        }
+
+        target.addEventListener("click", showResult);
+        nextButton.addEventListener("click", () => {
+            if (currentLevel === levels.length - 1) { window.location.href = "fromstratch.html"; return; }
+            modal.hidden = true;
+            loadLevel(currentLevel + 1);
+        });
+        restartButton.addEventListener("click", () => { modal.hidden = true; loadLevel(0); });
+        loadLevel(0);
+    </script>
+</body>
+</html>
